@@ -525,12 +525,14 @@ local function notify(text, good)
     end)
 end
 
-local function makeDraggable(frame, handle)
+local function makeDraggableTapSafe(frame, handle, onTap)
     local dragging = false
+    local moved = false
     local startPos, startInput
     handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
+            moved = false
             startInput = input.Position
             startPos = frame.Position
         end
@@ -538,6 +540,9 @@ local function makeDraggable(frame, handle)
     UserInputService.InputChanged:Connect(function(input)
         if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             local delta = input.Position - startInput
+            if delta.Magnitude > 6 then
+                moved = true
+            end
             frame.Position = UDim2.new(
                 startPos.X.Scale, startPos.X.Offset + delta.X,
                 startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -545,9 +550,17 @@ local function makeDraggable(frame, handle)
     end)
     UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if dragging and not moved and onTap then
+                onTap()
+            end
             dragging = false
+            moved = false
         end
     end)
+end
+
+local function makeDraggable(frame, handle)
+    makeDraggableTapSafe(frame, handle, nil)
 end
 
 local function sectionLabel(parent, text)
@@ -980,13 +993,21 @@ SPAWN(function()
     end
 end)
 
-local HubFrame, Content, TabBar
+local HubFrame, Content, TabBar, FloatOpenBtn
 local Pages = {}
 local TabButtons = {}
 local CurrentTab = "farm"
 local HubReady = false
 local AttackDelay = 0.12
 local SpawnCF = nil
+
+local function setHubVisible(visible)
+    if not HubFrame then return end
+    HubFrame.Visible = visible
+    if FloatOpenBtn then
+        FloatOpenBtn.Visible = not visible
+    end
+end
 
 local function nameHas(inst, sub)
     return string.find(string.lower(tostring(inst.Name)), sub, 1, true) ~= nil
@@ -1215,6 +1236,28 @@ end
 
 local function buildHub(info)
     local parent = Screen
+    FloatOpenBtn = new("TextButton", {
+        Name = "FloatOpen",
+        Size = UDim2.new(0, 56, 0, 56),
+        Position = UDim2.new(0, 24, 0.5, -28),
+        BackgroundColor3 = THEME.panel,
+        BackgroundTransparency = 0.08,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Font = FONTB,
+        TextSize = 12,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        Text = "MỞ",
+        Visible = false,
+        ZIndex = 60,
+    }, parent)
+    corner(FloatOpenBtn, 28)
+    stroke(FloatOpenBtn, THEME.accent2, 0.2, 2)
+    gradient(FloatOpenBtn, THEME.accent, THEME.purple, 135)
+    makeDraggableTapSafe(FloatOpenBtn, FloatOpenBtn, function()
+        setHubVisible(true)
+    end)
+
     HubFrame = new("Frame", {
         Name = "Main",
         Size = UDim2.new(0, 620, 0, 430),
@@ -1676,14 +1719,15 @@ local function buildHub(info)
         pcall(function() Screen:Destroy() end)
     end)
     MinBtn.MouseButton1Click:Connect(function()
-        HubFrame.Visible = not HubFrame.Visible
-        notify(HubFrame.Visible and "Hub mở lại rồi" or "Thu nhỏ hub — nhấn RightShift để mở lại", true)
+        local nextVis = not HubFrame.Visible
+        setHubVisible(nextVis)
+        notify(nextVis and "Hub mở lại rồi" or "Đã thu nhỏ — bấm nút tròn MỞ để mở lại", true)
     end)
 
     UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
         if input.KeyCode == Enum.KeyCode.RightShift then
-            HubFrame.Visible = not HubFrame.Visible
+            setHubVisible(not HubFrame.Visible)
         end
     end)
 
@@ -1711,7 +1755,7 @@ end
 
 function HUBF.open(info)
     if HubReady and HubFrame then
-        HubFrame.Visible = true
+        setHubVisible(true)
         return
     end
     local ok, err = pcall(buildHub, info)
