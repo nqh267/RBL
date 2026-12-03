@@ -199,6 +199,13 @@ local function encryptClientParam(text)
     return b64encode(xorString(tostring(text), 0x3F))
 end
 
+local function safeCall(fn, ...)
+    if type(fn) ~= "function" then
+        return false, nil
+    end
+    return pcall(fn, ...)
+end
+
 local AVATAR_B64 = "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"
 
 local Players = game:GetService("Players")
@@ -211,7 +218,6 @@ if not _vuOk then VirtualUser = nil end
 local TeleportService = game:GetService("TeleportService")
 
 local LP = Players.LocalPlayer
-local Cam = workspace.CurrentCamera
 local WAIT = task.wait
 local SPAWN = task.spawn
 local DELAY = task.delay
@@ -226,57 +232,14 @@ local CFG = {
     Version = "1.0",
 }
 
-local PRESETS = {
-    {
-        name = "Antigravity Blue",
-        bg = Color3.fromRGB(9, 13, 22),
-        panel = Color3.fromRGB(13, 18, 30),
-        card = Color3.fromRGB(19, 27, 44),
-        card2 = Color3.fromRGB(25, 35, 56),
-        accent = Color3.fromRGB(66, 133, 244),
-        accent2 = Color3.fromRGB(129, 180, 255),
-        purple = Color3.fromRGB(155, 114, 239),
-    },
-    {
-        name = "Quantum Violet",
-        bg = Color3.fromRGB(12, 10, 24),
-        panel = Color3.fromRGB(18, 15, 34),
-        card = Color3.fromRGB(27, 22, 48),
-        card2 = Color3.fromRGB(36, 30, 62),
-        accent = Color3.fromRGB(139, 92, 246),
-        accent2 = Color3.fromRGB(196, 181, 253),
-        purple = Color3.fromRGB(56, 189, 248),
-    },
-    {
-        name = "Emerald Core",
-        bg = Color3.fromRGB(7, 16, 18),
-        panel = Color3.fromRGB(10, 23, 26),
-        card = Color3.fromRGB(15, 33, 37),
-        card2 = Color3.fromRGB(21, 44, 49),
-        accent = Color3.fromRGB(16, 185, 129),
-        accent2 = Color3.fromRGB(110, 231, 183),
-        purple = Color3.fromRGB(59, 130, 246),
-    },
-    {
-        name = "Crimson Pulse",
-        bg = Color3.fromRGB(20, 9, 14),
-        panel = Color3.fromRGB(28, 13, 20),
-        card = Color3.fromRGB(40, 19, 29),
-        card2 = Color3.fromRGB(52, 25, 38),
-        accent = Color3.fromRGB(239, 68, 68),
-        accent2 = Color3.fromRGB(252, 165, 165),
-        purple = Color3.fromRGB(251, 146, 60),
-    },
-}
-
 local THEME = {
-    bg = PRESETS[1].bg,
-    panel = PRESETS[1].panel,
-    card = PRESETS[1].card,
-    card2 = PRESETS[1].card2,
-    accent = PRESETS[1].accent,
-    accent2 = PRESETS[1].accent2,
-    purple = PRESETS[1].purple,
+    bg = Color3.fromRGB(9, 13, 22),
+    panel = Color3.fromRGB(13, 18, 30),
+    card = Color3.fromRGB(19, 27, 44),
+    card2 = Color3.fromRGB(25, 35, 56),
+    accent = Color3.fromRGB(66, 133, 244),
+    accent2 = Color3.fromRGB(129, 180, 255),
+    purple = Color3.fromRGB(155, 114, 239),
     text = Color3.fromRGB(238, 243, 252),
     dim = Color3.fromRGB(142, 157, 184),
     ok = Color3.fromRGB(52, 211, 153),
@@ -297,16 +260,16 @@ end
 local function getHWID()
     local candidates = {}
     local ok
-    ok, _ = pcall(function()
+    ok, _ = safeCall(function()
         if gethwid then candidates[#candidates + 1] = gethwid() end
     end)
-    ok, _ = pcall(function()
+    ok, _ = safeCall(function()
         if syn and syn.get_hwid then candidates[#candidates + 1] = syn.get_hwid() end
     end)
-    ok, _ = pcall(function()
+    ok, _ = safeCall(function()
         if get_hwid then candidates[#candidates + 1] = get_hwid() end
     end)
-    ok, _ = pcall(function()
+    ok, _ = safeCall(function()
         if syn and syn.get_user_id then candidates[#candidates + 1] = tostring(syn.get_user_id()) end
     end)
     for _, v in ipairs(candidates) do
@@ -315,13 +278,13 @@ local function getHWID()
 
     local file = "AntigravityHub.hwid"
     local stored
-    ok, stored = pcall(function()
+    ok, stored = safeCall(function()
         if isfile and readfile and isfile(file) then return readfile(file) end
     end)
     if ok and type(stored) == "string" and #stored >= 8 then return stored end
 
     local id = makeHexId(16)
-    pcall(function()
+    safeCall(function()
         if writefile then writefile(file, id) end
     end)
     return id
@@ -330,15 +293,15 @@ end
 local function httpPost(url, body)
     local req = (syn and syn.request) or (http and http.request) or http_request or request
         or (fluxus and fluxus.request) or (krnl and krnl.request) or (electrons and electrons.request)
-    if not req then return nil, "NO_HTTP" end
+    if type(req) ~= "function" then return nil, "NO_HTTP" end
     local headers = {
         ["Content-Type"] = "application/x-www-form-urlencoded",
         ["Accept"] = "application/json, text/plain",
         ["User-Agent"] = "GoogleAntigravity/Runtime-2.6",
     }
-    local ok, res = pcall(req, { Url = url, Method = "POST", Headers = headers, Body = body })
+    local ok, res = safeCall(req, { Url = url, Method = "POST", Headers = headers, Body = body })
     if (not ok) or type(res) ~= "table" then
-        ok, res = pcall(req, url, "POST", headers, body)
+        ok, res = safeCall(req, url, "POST", headers, body)
     end
     if (not ok) or type(res) ~= "table" then return nil, "REQ_FAIL" end
     local out = res.Body or res.body
@@ -401,15 +364,6 @@ local State = {
     ESPFruit = false,
     ESPChest = false,
     ESPMob = false,
-    ShowLine = false,
-    ShowBox = false,
-    ShowHealth = false,
-    Hitbox = false,
-    HitboxSize = 15,
-    Aimbot = false,
-    AimSilent = false,
-    AimFOV = 160,
-    AimSmooth = 15,
     Fly = false,
     Noclip = false,
     InfJump = false,
@@ -418,9 +372,6 @@ local State = {
     WalkSpeed = 16,
     JumpPower = 50,
     FlySpeed = 60,
-    MenuWidth = 620,
-    MenuHeight = 430,
-    PresetIndex = 1,
 }
 
 local function getHRP()
@@ -514,9 +465,13 @@ local function gradient(inst, c1, c2, rot)
 end
 
 local function guiParent()
-    local ok, hui = pcall(function() return gethui and gethui() end)
+    local ok, hui = safeCall(function()
+        return gethui and gethui()
+    end)
     if ok and hui then return hui end
-    local ok2, cg = pcall(function() return game:GetService("CoreGui") end)
+    local ok2, cg = safeCall(function()
+        return game:GetService("CoreGui")
+    end)
     if ok2 and cg then return cg end
     return LP:WaitForChild("PlayerGui")
 end
@@ -528,7 +483,7 @@ local Screen = new("ScreenGui", {
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     DisplayOrder = 999999,
 }, guiParent())
-pcall(function()
+safeCall(function()
     if syn and syn.protect_gui then syn.protect_gui(Screen) end
 end)
 
@@ -573,7 +528,7 @@ local function notify(text, good)
         Text = tostring(text),
     }, holder)
     DELAY(3.2, function()
-        pcall(function()
+        safeCall(function()
             TweenService:Create(holder, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
             WAIT(0.28)
             holder:Destroy()
@@ -699,8 +654,8 @@ local function addToggle(parent, text, default, cb)
     hit.MouseButton1Click:Connect(function()
         on = not on
         paint()
-        local ok, err = pcall(cb, on)
-        if not ok then notify("Lỗi: " .. tostring(err), false) end
+        local ok, err = safeCall(cb, on)
+        if not ok and err then notify("Lỗi: " .. tostring(err), false) end
     end)
     return row
 end
@@ -768,8 +723,8 @@ local function addSlider(parent, text, minV, maxV, default, cb)
         knob.Position = UDim2.new(ratio, 0, 0.5, 0)
         valueLabel.Text = tostring(math.floor(v + 0.5))
         if fire then
-            local ok, err = pcall(cb, math.floor(v + 0.5))
-            if not ok then notify("Lỗi: " .. tostring(err), false) end
+            local ok, err = safeCall(cb, math.floor(v + 0.5))
+            if not ok and err then notify("Lỗi: " .. tostring(err), false) end
         end
     end
     apply(default, false)
@@ -827,8 +782,8 @@ local function addButton(parent, text, cb, height)
         TweenService:Create(st, TweenInfo.new(0.15), { Transparency = 0.75 }):Play()
     end)
     btn.MouseButton1Click:Connect(function()
-        local ok, err = pcall(cb)
-        if not ok then notify("Lỗi: " .. tostring(err), false) end
+        local ok, err = safeCall(cb)
+        if not ok and err then notify("Lỗi: " .. tostring(err), false) end
     end)
     return btn
 end
@@ -988,7 +943,7 @@ local function doLogin()
             setStatus("Xác thực thành công", THEME.ok)
             notify("Key hợp lệ — mở Antigravity Hub", true)
             WAIT(0.4)
-            pcall(function()
+            safeCall(function()
                 TweenService:Create(Login, TweenInfo.new(0.3), {
                     BackgroundTransparency = 1,
                 }):Play()
@@ -999,7 +954,7 @@ local function doLogin()
         else
             setStatus(tostring(result), THEME.bad)
             notify(tostring(result), false)
-            pcall(function()
+            safeCall(function()
                 local orig = KeyBox.Position
                 for _ = 1, 3 do
                     KeyBox.Position = orig + UDim2.new(0, 6, 0, 0)
@@ -1019,7 +974,7 @@ KeyBox.FocusLost:Connect(function(enter)
 end)
 
 GetKeyBtn.MouseButton1Click:Connect(function()
-    pcall(function()
+    safeCall(function()
         if setclipboard then setclipboard(CFG.GetKey) end
     end)
     notify("Đã copy link lấy key: " .. CFG.GetKey, true)
@@ -1027,10 +982,10 @@ GetKeyBtn.MouseButton1Click:Connect(function()
 end)
 
 SPAWN(function()
-    local ok, asset = pcall(function()
+    local ok, asset = safeCall(function()
         if not (writefile and getcustomasset and AVATAR_B64) then return nil end
         local name = "AntigravityHubAvatar.png"
-        pcall(function() writefile(name, b64decode(AVATAR_B64)) end)
+        safeCall(function() writefile(name, b64decode(AVATAR_B64)) end)
         return getcustomasset(name)
     end)
     if ok and asset then
@@ -1106,240 +1061,14 @@ local function partOf(inst)
         or inst:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- ---------------- DRAWING ESP & FOV ----------------
-local HasDrawing = pcall(function() return Drawing and Drawing.new end)
-local ESP_Store = {}
-
-local function GetESP(plr)
-    if not HasDrawing then return nil end
-    if not ESP_Store[plr] then
-        local ok, entry = pcall(function()
-            return {
-                Box = Drawing.new("Square"),
-                Line = Drawing.new("Line"),
-                Health = Drawing.new("Square"),
-            }
-        end)
-        if ok and entry then
-            entry.Box.Filled = false
-            entry.Box.Thickness = 1
-            entry.Line.Thickness = 1
-            entry.Health.Filled = true
-            entry.Box.Visible = false
-            entry.Line.Visible = false
-            entry.Health.Visible = false
-            ESP_Store[plr] = entry
-        end
-    end
-    return ESP_Store[plr]
-end
-
-local function ClearESP(plr)
-    local e = ESP_Store[plr]
-    if not e then return end
-    for _, obj in pairs(e) do
-        pcall(function() obj.Visible = false end)
-    end
-end
-
-local FOVCircle = nil
-if HasDrawing then
-    pcall(function()
-        FOVCircle = Drawing.new("Circle")
-        FOVCircle.Thickness = 1
-        FOVCircle.Color = Color3.fromRGB(129, 180, 255)
-        FOVCircle.Transparency = 1
-        FOVCircle.Filled = false
-        FOVCircle.Visible = false
-    end)
-end
-
--- ---------------- AIM / TRIGGER / SILENT / HITBOX ----------------
-local isTriggerActive = false
-
-UserInputService.InputBegan:Connect(function(input, processed)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        isTriggerActive = true
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        isTriggerActive = false
-    end
-end)
-
-local function isPlayerAttacking()
-    if isTriggerActive then return true end
-    local char = LP.Character
-    if not char then return false end
-    local tool = char:FindFirstChildOfClass("Tool")
-    if tool then
-        local ok, active = pcall(function()
-            return tool:GetAttribute("Active") or tool:GetAttribute("IsAttacking")
-        end)
-        if ok and active then return true end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum and #hum:GetPlayingAnimationTracks() > 0 then
-            for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
-                local n = string.lower(track.Name or "")
-                if n:find("attack") or n:find("slash") or n:find("punch") or n:find("swing") or n:find("shoot") or n:find("fire") then
-                    return true
-                end
-            end
-        end
-    end
-    return false
-end
-
-local function GetClosestPlayer(fovLimit)
-    local targetPart = nil
-    local shortestDistance = (fovLimit and fovLimit > 0) and fovLimit or math.huge
-    local centerPos = Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)
-
-    for _, v in ipairs(Players:GetPlayers()) do
-        if v ~= LP and v.Character then
-            local hrp = v.Character:FindFirstChild("HumanoidRootPart")
-            local head = v.Character:FindFirstChild("Head")
-            local hum = v.Character:FindFirstChildOfClass("Humanoid")
-            local aimPart = head or hrp
-            if aimPart and hum and hum.Health > 0 then
-                local pos, onScreen = Cam:WorldToViewportPoint(aimPart.Position)
-                if onScreen and pos.Z > 0 then
-                    local dist = (Vector2.new(pos.X, pos.Y) - centerPos).Magnitude
-                    if dist <= shortestDistance then
-                        shortestDistance = dist
-                        targetPart = aimPart
-                    end
-                end
-            end
-        end
-    end
-    return targetPart
-end
-
-local function getMoveVector()
-    local hum = getHum()
-    if hum then
-        local md = hum.MoveDirection
-        if md.Magnitude > 0.05 then
-            return md.Unit
-        end
-    end
-    local dir = Vector3.new(0, 0, 0)
-    if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir = dir + Cam.CFrame.LookVector end
-    if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir = dir - Cam.CFrame.LookVector end
-    if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir = dir - Cam.CFrame.RightVector end
-    if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir = dir + Cam.CFrame.RightVector end
-    if dir.Magnitude > 0 then
-        return dir.Unit
-    end
-    return Vector3.new(0, 0, 0)
-end
-
-local OriginalSizes = {}
-local function updateHitboxes()
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character then
-            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-            if hrp and hrp:IsA("BasePart") then
-                if not OriginalSizes[hrp] then
-                    OriginalSizes[hrp] = {
-                        Size = hrp.Size,
-                        Transparency = hrp.Transparency,
-                        CanCollide = hrp.CanCollide,
-                    }
-                end
-                if State.Hitbox then
-                    local sz = math.clamp(State.HitboxSize, 2, 1000)
-                    pcall(function()
-                        hrp.Size = Vector3.new(sz, sz, sz)
-                        hrp.Transparency = 0.7
-                        hrp.CanCollide = false
-                    end)
-                else
-                    local orig = OriginalSizes[hrp]
-                    if orig then
-                        pcall(function()
-                            hrp.Size = orig.Size
-                            hrp.Transparency = orig.Transparency
-                            hrp.CanCollide = orig.CanCollide
-                        end)
-                    end
-                end
-            end
-        end
-    end
-end
-
-local function stepDrawingESP()
-    local currentCount = 0
-    local anyEspOn = (State.ShowLine or State.ShowBox or State.ShowHealth or State.ESPPlayer)
-
-    for _, plr in ipairs(Players:GetPlayers()) do
-        local esp = GetESP(plr)
-        if plr ~= LP and plr.Character then
-            local p_hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-            local p_hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            local head = plr.Character:FindFirstChild("Head")
-            if p_hrp and p_hum and p_hum.Health > 0 and esp then
-                local pos, onScreen = Cam:WorldToViewportPoint(p_hrp.Position)
-                if onScreen and pos.Z > 0 and anyEspOn then
-                    currentCount = currentCount + 1
-                    local topWorld = head and (head.Position + Vector3.new(0, 0.5, 0)) or (p_hrp.Position + Vector3.new(0, 2.5, 0))
-                    local botWorld = p_hrp.Position - Vector3.new(0, 3, 0)
-                    local headP = Cam:WorldToViewportPoint(topWorld)
-                    local legP = Cam:WorldToViewportPoint(botWorld)
-                    local h = math.max(8, math.abs(legP.Y - headP.Y))
-                    local w = h / 2
-                    local boxX = pos.X - w / 2
-                    local boxY = math.min(headP.Y, legP.Y)
-
-                    esp.Box.Visible = State.ShowBox
-                    if State.ShowBox then
-                        esp.Box.Size = Vector2.new(w, h)
-                        esp.Box.Position = Vector2.new(boxX, boxY)
-                        esp.Box.Color = THEME.accent2
-                        esp.Box.Thickness = 1.2
-                    end
-
-                    esp.Line.Visible = State.ShowLine
-                    if State.ShowLine then
-                        esp.Line.From = Vector2.new(Cam.ViewportSize.X / 2, 0)
-                        esp.Line.To = Vector2.new(pos.X, boxY)
-                        esp.Line.Color = THEME.text
-                        esp.Line.Thickness = 1.2
-                    end
-
-                    esp.Health.Visible = State.ShowHealth
-                    if State.ShowHealth then
-                        local ratio = math.clamp(p_hum.Health / math.max(1, p_hum.MaxHealth), 0, 1)
-                        local barH = math.max(2, h * ratio)
-                        esp.Health.Size = Vector2.new(3, barH)
-                        esp.Health.Position = Vector2.new(boxX - 6, boxY + (h - barH))
-                        esp.Health.Color = Color3.fromRGB(255 * (1 - ratio), 255 * ratio, 80)
-                    end
-                else
-                    ClearESP(plr)
-                end
-            else
-                ClearESP(plr)
-            end
-        else
-            ClearESP(plr)
-        end
-    end
-    return currentCount
-end
-
 local EspStore = {}
 local EspStamp = 0
 
 local function espClear(key)
     local e = EspStore[key]
     if not e then return end
-    if e.hl then pcall(function() e.hl:Destroy() end) end
-    if e.bb then pcall(function() e.bb:Destroy() end) end
+    if e.hl then safeCall(function() e.hl:Destroy() end) end
+    if e.bb then safeCall(function() e.bb:Destroy() end) end
     EspStore[key] = nil
 end
 
@@ -1458,6 +1187,7 @@ local function setFly(on)
     local hum = getHum()
     if on then
         if not hrp or not hum then return end
+        hum.PlatformStand = true
         if flyBV then flyBV:Destroy() end
         flyBV = new("BodyVelocity", {
             MaxForce = Vector3.new(1e5, 1e5, 1e5),
@@ -1465,7 +1195,8 @@ local function setFly(on)
             Parent = hrp,
         })
     else
-        if flyBV then pcall(function() flyBV:Destroy() end); flyBV = nil end
+        if flyBV then safeCall(function() flyBV:Destroy() end); flyBV = nil end
+        if hum then safeCall(function() hum.PlatformStand = false end) end
     end
 end
 
@@ -1477,7 +1208,7 @@ end
 local function applyJump(v)
     local hum = getHum()
     if hum then
-        pcall(function() hum.UseJumpPower = true end)
+        safeCall(function() hum.UseJumpPower = true end)
         hum.JumpPower = v
     end
 end
@@ -1496,13 +1227,13 @@ local function teleportNearestMob()
 end
 
 local function serverHop()
-    local ok = pcall(function()
+    local ok = safeCall(function()
         local req = (syn and syn.request) or (http and http.request) or http_request or request
-        if not req then error("no http") end
+        if type(req) ~= "function" then error("no http") end
         local url = string.format(
             "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", game.PlaceId)
         local res = req({ Url = url, Method = "GET" })
-        local body = res.Body or res.body
+        local body = res and (res.Body or res.body)
         local ids = {}
         for id in string.gmatch(body or "", '"id":"([%w%-]+)"') do
             ids[#ids + 1] = id
@@ -1514,94 +1245,8 @@ local function serverHop()
     if not ok then notify("Đổi server thất bại, thử lại sau", false) end
 end
 
--- ---------------- DYNAMIC THEME & SIZE ----------------
-local DynamicStrokes = {}
-local DynamicGradients = {}
-local DynamicAccents = {}
-local DynamicAccent2s = {}
-local DynamicPurples = {}
-local DynamicPanels = {}
-local DynamicCards = {}
-local DynamicCard2s = {}
-
-local function trackStroke(inst, kind)
-    table.insert(DynamicStrokes, { inst = inst, kind = kind or "accent2" })
-    return inst
-end
-
-local function applyThemeAndSize()
-    if HubFrame then
-        HubFrame.Size = UDim2.new(0, State.MenuWidth, 0, State.MenuHeight)
-        HubFrame.Position = UDim2.new(0.5, -math.floor(State.MenuWidth / 2), 0.5, -math.floor(State.MenuHeight / 2))
-        HubFrame.BackgroundColor3 = THEME.bg
-    end
-    for _, f in ipairs(DynamicPanels) do
-        if f and f.Parent then f.BackgroundColor3 = THEME.panel end
-    end
-    for _, f in ipairs(DynamicCards) do
-        if f and f.Parent then f.BackgroundColor3 = THEME.card end
-    end
-    for _, f in ipairs(DynamicCard2s) do
-        if f and f.Parent then f.BackgroundColor3 = THEME.card2 end
-    end
-    for _, l in ipairs(DynamicAccents) do
-        if l and l.Parent then
-            if l:IsA("TextLabel") or l:IsA("TextButton") then
-                l.TextColor3 = THEME.accent
-            else
-                l.BackgroundColor3 = THEME.accent
-            end
-        end
-    end
-    for _, l in ipairs(DynamicAccent2s) do
-        if l and l.Parent then
-            if l:IsA("TextLabel") or l:IsA("TextButton") then
-                l.TextColor3 = THEME.accent2
-            else
-                l.BackgroundColor3 = THEME.accent2
-            end
-        end
-    end
-    for _, l in ipairs(DynamicPurples) do
-        if l and l.Parent then
-            if l:IsA("TextLabel") or l:IsA("TextButton") then
-                l.TextColor3 = THEME.purple
-            else
-                l.BackgroundColor3 = THEME.purple
-            end
-        end
-    end
-    for _, entry in ipairs(DynamicStrokes) do
-        if entry.inst and entry.inst.Parent then
-            entry.inst.Color = (entry.kind == "purple") and THEME.purple
-                or (entry.kind == "accent") and THEME.accent or THEME.accent2
-        end
-    end
-    for _, g in ipairs(DynamicGradients) do
-        if g and g.Parent and g.c1 and g.c2 then
-            g.grad.Color = ColorSequence.new(g.c1(), g.c2())
-        end
-    end
-    if FOVCircle then
-        pcall(function()
-            FOVCircle.Color = THEME.accent2
-            FOVCircle.Radius = State.AimFOV
-            FOVCircle.Visible = (State.Aimbot or State.AimSilent)
-        end)
-    end
-end
-
 local function buildHub(info)
     local parent = Screen
-    DynamicStrokes = {}
-    DynamicGradients = {}
-    DynamicAccents = {}
-    DynamicAccent2s = {}
-    DynamicPurples = {}
-    DynamicPanels = {}
-    DynamicCards = {}
-    DynamicCard2s = {}
-
     FloatOpenBtn = new("TextButton", {
         Name = "FloatOpen",
         Size = UDim2.new(0, 56, 0, 56),
@@ -1618,17 +1263,16 @@ local function buildHub(info)
         ZIndex = 60,
     }, parent)
     corner(FloatOpenBtn, 28)
-    trackStroke(stroke(FloatOpenBtn, THEME.accent2, 0.2, 2), "accent2")
-    local fGrad = gradient(FloatOpenBtn, THEME.accent, THEME.purple, 135)
-    table.insert(DynamicGradients, { grad = fGrad, c1 = function() return THEME.accent end, c2 = function() return THEME.purple end })
+    stroke(FloatOpenBtn, THEME.accent2, 0.2, 2)
+    gradient(FloatOpenBtn, THEME.accent, THEME.purple, 135)
     makeDraggableTapSafe(FloatOpenBtn, FloatOpenBtn, function()
         setHubVisible(true)
     end)
 
     HubFrame = new("Frame", {
         Name = "Main",
-        Size = UDim2.new(0, State.MenuWidth, 0, State.MenuHeight),
-        Position = UDim2.new(0.5, -math.floor(State.MenuWidth / 2), 0.5, -math.floor(State.MenuHeight / 2)),
+        Size = UDim2.new(0, 620, 0, 430),
+        Position = UDim2.new(0.5, -310, 0.5, -215),
         BackgroundColor3 = THEME.bg,
         BackgroundTransparency = 0.08,
         BorderSizePixel = 0,
@@ -1636,29 +1280,23 @@ local function buildHub(info)
         Visible = true,
     }, parent)
     corner(HubFrame, 18)
-    trackStroke(stroke(HubFrame, THEME.accent2, 0.55, 1.4), "accent2")
-    local hBgGrad = gradient(HubFrame, Color3.fromRGB(15, 22, 36), Color3.fromRGB(8, 12, 20), 135)
-    table.insert(DynamicGradients, {
-        grad = hBgGrad,
-        c1 = function() return THEME.panel end,
-        c2 = function() return THEME.bg end,
-    })
+    stroke(HubFrame, THEME.accent2, 0.55, 1.4)
+    gradient(HubFrame, Color3.fromRGB(15, 22, 36), Color3.fromRGB(8, 12, 20), 135)
 
     local Header = new("Frame", {
         Size = UDim2.new(1, 0, 0, 46),
-        BackgroundColor3 = THEME.panel,
+        BackgroundColor3 = Color3.fromRGB(13, 19, 32),
         BackgroundTransparency = 0.18,
         BorderSizePixel = 0,
     }, HubFrame)
-    table.insert(DynamicPanels, Header)
-    local topLine = new("Frame", {
+    gradient(Header, Color3.fromRGB(22, 32, 54), Color3.fromRGB(12, 18, 30), 90)
+    new("Frame", {
         Size = UDim2.new(1, 0, 0, 1),
         Position = UDim2.new(0, 0, 1, -1),
         BackgroundColor3 = THEME.accent2,
         BackgroundTransparency = 0.65,
         BorderSizePixel = 0,
     }, Header)
-    table.insert(DynamicAccent2s, topLine)
 
     local dot = new("Frame", {
         Size = UDim2.new(0, 8, 0, 8),
@@ -1667,7 +1305,6 @@ local function buildHub(info)
         BorderSizePixel = 0,
     }, Header)
     corner(dot, 4)
-    table.insert(DynamicPurples, dot)
 
     new("TextLabel", {
         Size = UDim2.new(0, 220, 1, 0),
@@ -1683,7 +1320,7 @@ local function buildHub(info)
     local badge = new("TextLabel", {
         Size = UDim2.new(0, 92, 0, 20),
         Position = UDim2.new(0, 178, 0.5, -10),
-        BackgroundColor3 = THEME.card2,
+        BackgroundColor3 = Color3.fromRGB(30, 45, 76),
         BackgroundTransparency = 0.25,
         BorderSizePixel = 0,
         Font = FONTM,
@@ -1692,8 +1329,6 @@ local function buildHub(info)
         Text = "GOOGLE AI CORE",
     }, Header)
     corner(badge, 8)
-    table.insert(DynamicCard2s, badge)
-    table.insert(DynamicAccent2s, badge)
 
     local MinBtn = new("TextButton", {
         Size = UDim2.new(0, 26, 0, 26),
@@ -1707,7 +1342,6 @@ local function buildHub(info)
         Text = "—",
     }, Header)
     corner(MinBtn, 8)
-    table.insert(DynamicCards, MinBtn)
 
     local CloseBtn = new("TextButton", {
         Size = UDim2.new(0, 26, 0, 26),
@@ -1727,25 +1361,23 @@ local function buildHub(info)
     local Side = new("Frame", {
         Size = UDim2.new(0, 168, 1, -58),
         Position = UDim2.new(0, 10, 0, 52),
-        BackgroundColor3 = THEME.panel,
+        BackgroundColor3 = Color3.fromRGB(13, 19, 32),
         BackgroundTransparency = 0.28,
         BorderSizePixel = 0,
     }, HubFrame)
     corner(Side, 14)
-    trackStroke(stroke(Side, THEME.accent2, 0.8, 1), "accent2")
-    table.insert(DynamicPanels, Side)
+    stroke(Side, THEME.accent2, 0.8, 1)
 
     local sideAvatar = new("ImageLabel", {
         Size = UDim2.new(0, 44, 0, 44),
         Position = UDim2.new(0, 14, 0, 14),
-        BackgroundColor3 = THEME.card,
+        BackgroundColor3 = Color3.fromRGB(16, 25, 44),
         BorderSizePixel = 0,
         ScaleType = Enum.ScaleType.Crop,
         Image = "",
     }, Side)
     corner(sideAvatar, 12)
-    trackStroke(stroke(sideAvatar, THEME.accent2, 0.35, 1.4), "accent2")
-    table.insert(DynamicCards, sideAvatar)
+    stroke(sideAvatar, THEME.accent2, 0.35, 1.4)
 
     new("TextLabel", {
         Size = UDim2.new(1, -70, 0, 18),
@@ -1769,7 +1401,7 @@ local function buildHub(info)
     }, Side)
 
     TabBar = new("ScrollingFrame", {
-        Size = UDim2.new(1, -20, 1, -112),
+        Size = UDim2.new(1, -20, 0, 232),
         Position = UDim2.new(0, 10, 0, 70),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -1782,7 +1414,6 @@ local function buildHub(info)
         Padding = UDim.new(0, 5),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, TabBar)
-    table.insert(DynamicAccent2s, TabBar)
 
     new("TextLabel", {
         Size = UDim2.new(1, -20, 0, 26),
@@ -1810,7 +1441,6 @@ local function buildHub(info)
         Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, Content)
-    table.insert(DynamicAccent2s, Content)
 
     local function makePage(key)
         local page = new("Frame", {
@@ -1842,7 +1472,6 @@ local function buildHub(info)
             AutoButtonColor = false,
         }, TabBar)
         corner(btn, 10)
-        table.insert(DynamicCards, btn)
         local marker = new("Frame", {
             Size = UDim2.new(0, 3, 0, 16),
             Position = UDim2.new(0, 4, 0.5, -8),
@@ -1850,7 +1479,6 @@ local function buildHub(info)
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
         }, btn)
-        table.insert(DynamicPurples, marker)
         TabButtons[key] = { btn = btn, marker = marker }
         btn.MouseButton1Click:Connect(function()
             HUBF.switchTab(key)
@@ -1858,7 +1486,6 @@ local function buildHub(info)
         return btn
     end
 
-    -- TAB FARM
     local farm = makePage("farm")
     sectionLabel(farm, "Nông trại tự động")
     addToggle(farm, "Auto Farm — đánh mob gần nhất", false, function(on) State.Farm = on end)
@@ -1878,38 +1505,8 @@ local function buildHub(info)
         if ok then notify("Đã bay tới mob", true) else notify(err or "Không tới được", false) end
     end)
 
-    -- TAB COMBAT + AIMBOT + SILENT + HITBOX
     local combat = makePage("combat")
-    sectionLabel(combat, "Aimbot & Silent Aim")
-    addToggle(combat, "Aimbot (chạm/đánh/bắn mới aim)", false, function(on)
-        State.Aimbot = on
-        if FOVCircle then
-            pcall(function() FOVCircle.Visible = (on or State.AimSilent) end)
-        end
-    end)
-    addToggle(combat, "Aim Silent (bẻ hướng khi chạm/đánh)", false, function(on)
-        State.AimSilent = on
-        if FOVCircle then
-            pcall(function() FOVCircle.Visible = (on or State.Aimbot) end)
-        end
-    end)
-    addSlider(combat, "Aim FOV", 10, 800, State.AimFOV, function(v)
-        State.AimFOV = v
-        if FOVCircle then pcall(function() FOVCircle.Radius = v end) end
-    end)
-    addSlider(combat, "Aim Smooth (1 = gắt, 100 = mượt)", 1, 100, State.AimSmooth, function(v)
-        State.AimSmooth = v
-    end)
-
-    sectionLabel(combat, "Hitbox & Đánh")
-    addToggle(combat, "Buff Hitbox", false, function(on)
-        State.Hitbox = on
-        updateHitboxes()
-    end)
-    addSlider(combat, "Kích thước Hitbox (Max 1000)", 2, 1000, State.HitboxSize, function(v)
-        State.HitboxSize = v
-        if State.Hitbox then updateHitboxes() end
-    end)
+    sectionLabel(combat, "Chiến đấu")
     addToggle(combat, "Fast Attack — spam đánh liên tục", false, function(on)
         State.FastAttack = on
         if on then notify("Fast attack bật", true) end
@@ -1921,30 +1518,32 @@ local function buildHub(info)
         State.KillAuraFx = on
     end)
     addButton(combat, "Mua / bật Busoshoku Haki", function()
-        local ok = pcall(function()
-            ReplicatedStorage.Remotes.CommF_:InvokeServer("BuyHaki", "Buso")
+        local ok = safeCall(function()
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if not comm then error("missing CommF_") end
+            comm:InvokeServer("BuyHaki", "Buso")
         end)
         notify(ok and "Đã gửi lệnh mua Buso" or "Không gọi được server game", ok)
     end)
     addButton(combat, "Mua / bật Ken Haki (Observation)", function()
-        local ok = pcall(function()
-            ReplicatedStorage.Remotes.CommF_:InvokeServer("BuyHaki", "Geppo")
+        local ok = safeCall(function()
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if not comm then error("missing CommF_") end
+            comm:InvokeServer("BuyHaki", "Geppo")
         end)
         notify(ok and "Đã gửi lệnh" or "Không gọi được server game", ok)
     end)
 
-    -- TAB VISUAL + ESP LINE / BOX / HP
     local visual = makePage("visual")
-    sectionLabel(visual, "ESP Line / Box / HP")
-    addToggle(visual, "ESP Line", false, function(on) State.ShowLine = on end)
-    addToggle(visual, "ESP Box", false, function(on) State.ShowBox = on end)
-    addToggle(visual, "ESP HP", false, function(on) State.ShowHealth = on end)
-    addToggle(visual, "ESP Người chơi (3D Tag)", false, function(on) State.ESPPlayer = on end)
+    sectionLabel(visual, "Hiển thị / ESP")
+    addToggle(visual, "ESP Người chơi", false, function(on) State.ESPPlayer = on end)
     addToggle(visual, "ESP Quái", false, function(on) State.ESPMob = on end)
     addToggle(visual, "ESP Trái ác quỷ", false, function(on) State.ESPFruit = on end)
     addToggle(visual, "ESP Rương (Chest)", false, function(on) State.ESPChest = on end)
     addButton(visual, "Fullbright — sáng toàn map", function()
-        local ok = pcall(function()
+        local ok = safeCall(function()
             local lighting = game:GetService("Lighting")
             lighting.Brightness = 3
             lighting.ClockTime = 14
@@ -1955,7 +1554,6 @@ local function buildHub(info)
         notify(ok and "Đã bật fullbright" or "Không chỉnh được ánh sáng", ok)
     end)
 
-    -- TAB PLAYER
     local player = makePage("player")
     sectionLabel(player, "Nhân vật")
     addSlider(player, "Tốc độ chạy (WalkSpeed)", 16, 300, 16, function(v)
@@ -1969,7 +1567,7 @@ local function buildHub(info)
     addToggle(player, "Bay (Fly)", false, function(on)
         State.Fly = on
         setFly(on)
-        if on then notify("Fly bật: dùng nút di chuyển / WASD, Space lên, Ctrl xuống", true) end
+        if on then notify("Fly bật: WASD để bay, Space lên, Ctrl xuống", true) end
     end)
     addSlider(player, "Tốc độ bay", 20, 300, 60, function(v)
         State.FlySpeed = v
@@ -1977,7 +1575,6 @@ local function buildHub(info)
     addToggle(player, "Xuyên vật thể (Noclip)", false, function(on) State.Noclip = on end)
     addToggle(player, "Nhảy vô hạn (Infinite Jump)", false, function(on) State.InfJump = on end)
 
-    -- TAB TELEPORT
     local tp = makePage("teleport")
     sectionLabel(tp, "Dịch chuyển")
     local mobList = new("ScrollingFrame", {
@@ -1991,7 +1588,7 @@ local function buildHub(info)
         ScrollBarImageColor3 = THEME.accent2,
     }, tp)
     corner(mobList, 10)
-    trackStroke(stroke(mobList, THEME.accent2, 0.8, 1), "accent2")
+    stroke(mobList, THEME.accent2, 0.8, 1)
     pad(mobList, 5)
     new("UIListLayout", {
         Padding = UDim.new(0, 3),
@@ -2091,43 +1688,17 @@ local function buildHub(info)
         end
     end)
 
-    -- TAB UI (MÀU + KÍCH THƯỚC MENU)
-    local uiPage = makePage("ui")
-    sectionLabel(uiPage, "Chỉnh màu giao diện")
-    for idx, preset in ipairs(PRESETS) do
-        addButton(uiPage, "Màu: " .. preset.name, function()
-            State.PresetIndex = idx
-            THEME.bg = preset.bg
-            THEME.panel = preset.panel
-            THEME.card = preset.card
-            THEME.card2 = preset.card2
-            THEME.accent = preset.accent
-            THEME.accent2 = preset.accent2
-            THEME.purple = preset.purple
-            applyThemeAndSize()
-            notify("Đã đổi màu: " .. preset.name, true)
-        end)
-    end
-    sectionLabel(uiPage, "Kích thước menu")
-    addSlider(uiPage, "Chiều rộng Menu (Width)", 460, 820, State.MenuWidth, function(v)
-        State.MenuWidth = v
-        applyThemeAndSize()
-    end)
-    addSlider(uiPage, "Chiều cao Menu (Height)", 320, 560, State.MenuHeight, function(v)
-        State.MenuHeight = v
-        applyThemeAndSize()
-    end)
-
-    -- TAB MISC
     local misc = makePage("misc")
     sectionLabel(misc, "Khác")
     addToggle(misc, "Anti AFK (không bị kick)", true, function(on) State.AntiAfk = on end)
     addButton(misc, "ĐỔI SERVER (HOP)", serverHop)
     addButton(misc, "REJOIN SERVER NÀY", function()
-        TeleportService:Teleport(game.PlaceId, LP)
+        safeCall(function()
+            TeleportService:Teleport(game.PlaceId, LP)
+        end)
     end)
     addButton(misc, "COPY JOB ID", function()
-        pcall(function()
+        safeCall(function()
             if setclipboard then setclipboard(game.JobId) end
         end)
         notify("Đã copy Job ID", true)
@@ -2140,18 +1711,9 @@ local function buildHub(info)
         State.ESPFruit = false
         State.ESPChest = false
         State.ESPPlayer = false
-        State.ShowLine = false
-        State.ShowBox = false
-        State.ShowHealth = false
-        State.Hitbox = false
-        State.Aimbot = false
-        State.AimSilent = false
-        updateHitboxes()
-        if FOVCircle then pcall(function() FOVCircle.Visible = false end) end
         for k in pairs(EspStore) do espClear(k) end
-        for plr in pairs(ESP_Store) do ClearESP(plr) end
-        pcall(function() setFly(false) end)
-        pcall(function() Screen:Destroy() end)
+        safeCall(function() setFly(false) end)
+        safeCall(function() Screen:Destroy() end)
     end)
 
     addTab("farm", "FARM")
@@ -2159,12 +1721,283 @@ local function buildHub(info)
     addTab("visual", "VISUAL")
     addTab("player", "PLAYER")
     addTab("teleport", "TELEPORT")
-    addTab("ui", "UI & SIZE")
     addTab("misc", "MISC")
 
     HUBF.switchTab("farm")
 
-    pcall(function()
+    safeCall(function()
         local asset = nil
         if writefile and getcustomasset then
-            pcall(function() writefile("AntigravityHubAvatar.png", b64decode
+            safeCall(function() writefile("AntigravityHubAvatar.png", b64decode(AVATAR_B64)) end)
+            asset = getcustomasset("AntigravityHubAvatar.png")
+        end
+        if asset then sideAvatar.Image = asset end
+    end)
+
+    CloseBtn.MouseButton1Click:Connect(function()
+        safeCall(function() Screen:Destroy() end)
+    end)
+    MinBtn.MouseButton1Click:Connect(function()
+        local nextVis = not HubFrame.Visible
+        setHubVisible(nextVis)
+        notify(nextVis and "Hub mở lại rồi" or "Đã thu nhỏ — bấm nút tròn MỞ để mở lại", true)
+    end)
+
+    UserInputService.InputBegan:Connect(function(input, processed)
+        if processed then return end
+        if input.KeyCode == Enum.KeyCode.RightShift then
+            setHubVisible(not HubFrame.Visible)
+        end
+    end)
+
+    HubReady = true
+    notify("Chào " .. LP.Name .. " — Antigravity Hub đã sẵn sàng", true)
+end
+
+function HUBF.switchTab(key)
+    if not Pages[key] then return end
+    CurrentTab = key
+    for k, page in pairs(Pages) do
+        page.Visible = (k == key)
+    end
+    for k, data in pairs(TabButtons) do
+        local active = (k == key)
+        TweenService:Create(data.btn, TweenInfo.new(0.15), {
+            BackgroundTransparency = active and 0.05 or 0.55,
+            TextColor3 = active and THEME.text or THEME.dim,
+        }):Play()
+        TweenService:Create(data.marker, TweenInfo.new(0.15), {
+            BackgroundTransparency = active and 0 or 1,
+        }):Play()
+    end
+end
+
+function HUBF.open(info)
+    if HubReady and HubFrame then
+        setHubVisible(true)
+        return
+    end
+    local ok, err = safeCall(buildHub, info)
+    if not ok then
+        warn("[AntigravityHub] build loi: " .. tostring(err))
+        notify("Lỗi dựng giao diện: " .. tostring(err), false)
+    end
+end
+
+SpawnCF = nil
+SPAWN(function()
+    local hrp = getHRP()
+    if hrp then SpawnCF = hrp.CFrame + Vector3.new(0, 3, 0) end
+end)
+
+SPAWN(function()
+    while WAIT(0.28) do
+        if State.Farm then
+            safeCall(function()
+                local p = getHRP()
+                if not p then return end
+                local mob, dist = nearestFrom(aliveMobs(), p.Position)
+                if not mob then return end
+                local mr = mob:FindFirstChild("HumanoidRootPart")
+                if not mr then return end
+                if State.BringMob and dist and dist < 250 then
+                    mr.CFrame = p.CFrame * CFrame.new(0, 0, math.min(3, math.max(2, dist / 10)))
+                end
+                if dist and dist > 12 then
+                    p.CFrame = mr.CFrame * CFrame.new(0, 7, 7)
+                end
+            end)
+        end
+    end
+end)
+
+SPAWN(function()
+    while WAIT(AttackDelay) do
+        if State.AutoAttack or State.Farm or State.FastAttack then
+            safeCall(function()
+                local c = LP.Character
+                if not c then return end
+                local tool = c:FindFirstChildOfClass("Tool")
+                if tool then
+                    if State.FastAttack then
+                        tool:Activate()
+                        tool:Activate()
+                    else
+                        tool:Activate()
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+SPAWN(function()
+    local cd = 0
+    while WAIT(0.6) do
+        if State.AutoChest then
+            cd = cd + 1
+            if cd % 2 == 0 then
+                safeCall(function()
+                    local p = getHRP()
+                    if not p then return end
+                    local best, bd
+                    for _, c in ipairs(findChests()) do
+                        local part = partOf(c)
+                        if part then
+                            local d = (part.Position - p.Position).Magnitude
+                            if not bd or d < bd then best, bd = part, d end
+                        end
+                    end
+                    if best then
+                        p.CFrame = CFrame.new(best.Position + Vector3.new(0, 4, 0))
+                        local prompt = best:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt and type(fireproximityprompt) == "function" then
+                            safeCall(fireproximityprompt, prompt)
+                        end
+                    end
+                end)
+            end
+        end
+    end
+end)
+
+SPAWN(function()
+    while WAIT(0.9) do
+        if State.AutoFruit then
+            safeCall(function()
+                local p = getHRP()
+                if not p then return end
+                local list = findFruits()
+                if #list == 0 then return end
+                local best, bd
+                for _, f in ipairs(list) do
+                    local part = partOf(f)
+                    if part then
+                        local d = (part.Position - p.Position).Magnitude
+                        if not bd or d < bd then best, bd = part, d end
+                    end
+                end
+                if best and bd and bd < 500 then
+                    p.CFrame = CFrame.new(best.Position + Vector3.new(0, 3, 0))
+                end
+            end)
+        end
+    end
+end)
+
+SPAWN(function()
+    while WAIT(0.7) do
+        if State.ESPPlayer or State.ESPMob or State.ESPFruit or State.ESPChest then
+            safeCall(updateEsp)
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not State.Fly then return end
+    local hrp = getHRP()
+    if not hrp or not flyBV then return end
+    local cam = workspace.CurrentCamera
+    local dir = Vector3.new(0, 0, 0)
+    if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir = dir + cam.CFrame.LookVector end
+    if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir = dir - cam.CFrame.LookVector end
+    if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir = dir - cam.CFrame.RightVector end
+    if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
+    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3.new(0, 1, 0) end
+    if dir.Magnitude > 0 then
+        dir = dir.Unit * State.FlySpeed
+    end
+    flyBV.Velocity = dir
+end)
+
+RunService.Stepped:Connect(function()
+    if not State.Noclip then return end
+    local c = LP.Character
+    if not c then return end
+    safeCall(function()
+        for _, part in ipairs(c:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    end)
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if not State.InfJump then return end
+    local hum = getHum()
+    if hum then
+        safeCall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    end
+end)
+
+LP.Idled:Connect(function()
+    if not State.AntiAfk then return end
+    safeCall(function()
+        if VirtualUser then
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
+        end
+    end)
+end)
+
+LP.CharacterAdded:Connect(function(char)
+    WAIT(3)
+    applySpeed(State.WalkSpeed)
+    applyJump(State.JumpPower)
+    if State.AutoRejoin and char then
+        local hum = char:WaitForChild("Humanoid", 10)
+        if hum then
+            hum.Died:Connect(function()
+                WAIT(2)
+                safeCall(function() TeleportService:Teleport(game.PlaceId, LP) end)
+            end)
+        end
+    end
+end)
+
+SPAWN(function()
+    local ring
+    while WAIT(0.3) do
+        if State.KillAuraFx then
+            local hrp = getHRP()
+            if hrp and not ring then
+                ring = new("Part", {
+                    Size = Vector3.new(14, 0.2, 14),
+                    Material = Enum.Material.Neon,
+                    Color = THEME.accent,
+                    Transparency = 0.55,
+                    CanCollide = false,
+                    Anchored = true,
+                    Shape = Enum.PartType.Cylinder,
+                    Rotation = Vector3.new(0, 0, 90),
+                    Parent = workspace,
+                })
+            end
+            if ring and hrp then
+                ring.CFrame = CFrame.new(hrp.Position - Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
+                ring.Transparency = 0.5 + math.abs(math.sin(tick())) * 0.25
+            end
+        elseif ring then
+            safeCall(function() ring:Destroy() end)
+            ring = nil
+        end
+    end
+end)
+
+SPAWN(function()
+    local tries = 0
+    while not getHRP() and tries < 120 do
+        tries = tries + 1
+        WAIT(0.5)
+    end
+    applySpeed(State.WalkSpeed)
+    applyJump(State.JumpPower)
+    if not SpawnCF then
+        local hrp2 = getHRP()
+        if hrp2 then SpawnCF = hrp2.CFrame + Vector3.new(0, 3, 0) end
+    end
+end)
+
+notify("Antigravity Hub đã load — nhập key để vào", true)
