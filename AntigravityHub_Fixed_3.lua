@@ -296,31 +296,70 @@ local function httpPost(url, body)
 end
 
 
-local KEY_FILE = "AntigravityHub.key"
+local KEY_PATHS = {
+    "AntigravityHub_Key.txt",
+    "AntigravityHub.key",
+    "workspace/AntigravityHub.key",
+}
+
+local function trimKey(s)
+    return tostring(s or ""):gsub("[%c%s]+", "")
+end
 
 local function loadSavedKey()
-    local ok, saved = safeCall(function()
-        if isfile and readfile and isfile(KEY_FILE) then
-            return readfile(KEY_FILE)
+    for _, path in ipairs(KEY_PATHS) do
+        local ok, saved = safeCall(function()
+            if isfile and readfile and isfile(path) then
+                return readfile(path)
+            end
+        end)
+        if ok and type(saved) == "string" then
+            local clean = trimKey(saved)
+            if #clean >= 4 then
+                return clean
+            end
         end
-    end)
-    if ok and type(saved) == "string" then
-        saved = saved:gsub("^%s+", ""):gsub("%s+$", "")
-        if #saved > 0 then return saved end
+    end
+    local gKey = rawget(getgenv and getgenv() or _G, "_AG_SAVED_KEY")
+    if type(gKey) == "string" and #trimKey(gKey) >= 4 then
+        return trimKey(gKey)
     end
     return ""
 end
 
 local function saveKeyToFile(keyText)
-    local k = tostring(keyText or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if k == "" then return false end
-    local ok = safeCall(function()
-        if writefile then
-            writefile(KEY_FILE, k)
-            return true
-        end
+    local k = trimKey(keyText)
+    if #k < 4 then return false end
+    safeCall(function()
+        if getgenv then getgenv()._AG_SAVED_KEY = k end
+        _G._AG_SAVED_KEY = k
     end)
-    return ok and true or false
+    local savedAny = false
+    for _, path in ipairs(KEY_PATHS) do
+        local ok = safeCall(function()
+            if writefile then
+                writefile(path, k)
+                return true
+            end
+        end)
+        if ok then savedAny = true end
+    end
+    return savedAny
+end
+
+local function readClipboardText()
+    local candidates = {
+        function() return getclipboard and getclipboard() end,
+        function() return syn and syn.get_clipboard and syn.get_clipboard() end,
+        function() return Clipboard and Clipboard.get and Clipboard.get() end,
+    }
+    for _, fn in ipairs(candidates) do
+        local ok, val = safeCall(fn)
+        if ok and type(val) == "string" and #trimKey(val) > 0 then
+            return trimKey(val)
+        end
+    end
+    return ""
 end
 
 local function loginWithKey(rawKey)
@@ -406,6 +445,7 @@ local State = {
     WalkSpeed = 16,
     JumpPower = 50,
     UiScale = 100,
+    FixLag = false,
 }
 
 local AttackDelay = 0.02
@@ -1259,8 +1299,10 @@ new("TextLabel", {
     Text = "GOOGLE ANTIGRAVITY  •  v" .. CFG.Version,
 }, Login)
 
+local initialSavedKey = loadSavedKey()
+
 local KeyBox = new("TextBox", {
-    Size = UDim2.new(1, -36, 0, 40),
+    Size = UDim2.new(1, -124, 0, 40),
     Position = UDim2.new(0, 18, 0, 156),
     BackgroundColor3 = THEME.bg,
     BorderSizePixel = 0,
@@ -1269,13 +1311,27 @@ local KeyBox = new("TextBox", {
     TextColor3 = THEME.text,
     PlaceholderText = "Nhập license key...",
     PlaceholderColor3 = THEME.dim,
-    Text = loadSavedKey(),
+    Text = initialSavedKey,
     ClearTextOnFocus = false,
     TextXAlignment = Enum.TextXAlignment.Left,
 }, Login)
 corner(KeyBox, 10)
 stroke(KeyBox, THEME.accent, 0.5, 1)
-pad(KeyBox, nil, 12, 12, 0, 0)
+pad(KeyBox, nil, 12, 8, 0, 0)
+
+local PasteKeyBtn = new("TextButton", {
+    Size = UDim2.new(0, 82, 0, 40),
+    Position = UDim2.new(1, -100, 0, 156),
+    BackgroundColor3 = THEME.card2,
+    BorderSizePixel = 0,
+    Font = FONTB,
+    TextSize = 11.5,
+    TextColor3 = THEME.accent2,
+    Text = "PASTE KEY",
+    AutoButtonColor = true,
+}, Login)
+corner(PasteKeyBtn, 10)
+stroke(PasteKeyBtn, THEME.accent2, 0.45, 1)
 
 local StatusLbl = new("TextLabel", {
     Size = UDim2.new(1, -36, 0, 16),
@@ -1344,9 +1400,149 @@ local function doLogin()
     end)
 end
 
-LoginBtn.MouseButton1Click:Connect(doLogin)
+-- Fix bàn phím trên bản Roblox Fix Lag / Lite (ép TextEditable + CaptureFocus + Bàn phím ảo dự phòng)
+KeyBox.TextEditable = true
+KeyBox.Active = true
+KeyBox.Selectable = true
+
+local VKeyFrame = new("Frame", {
+    Name = "VirtualKeyboard",
+    Size = UDim2.new(0, 390, 0, 185),
+    Position = UDim2.new(0.5, -195, 0.5, 180),
+    BackgroundColor3 = THEME.panel,
+    BackgroundTransparency = 0.03,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 90,
+}, Screen)
+corner(VKeyFrame, 12)
+stroke(VKeyFrame, THEME.accent2, 0.3, 1.2)
+makeDraggable(VKeyFrame, VKeyFrame)
+
+local vkHeader = new("Frame", {
+    Size = UDim2.new(1, 0, 0, 26),
+    BackgroundColor3 = THEME.card2,
+    BorderSizePixel = 0,
+    ZIndex = 91,
+}, VKeyFrame)
+corner(vkHeader, 12)
+new("TextLabel", {
+    Size = UDim2.new(1, -60, 1, 0),
+    Position = UDim2.new(0, 10, 0, 0),
+    BackgroundTransparency = 1,
+    Font = FONTB,
+    TextSize = 11,
+    TextColor3 = THEME.accent2,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Text = "BÀN PHÍM NHẬP KEY (FIX BẢN LITE)",
+    ZIndex = 92,
+}, vkHeader)
+
+local vkClose = new("TextButton", {
+    Size = UDim2.new(0, 44, 0, 20),
+    Position = UDim2.new(1, -50, 0, 3),
+    BackgroundColor3 = THEME.bad,
+    BorderSizePixel = 0,
+    Font = FONTB,
+    TextSize = 10,
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    Text = "ĐÓNG",
+    ZIndex = 92,
+}, vkHeader)
+corner(vkClose, 6)
+vkClose.MouseButton1Click:Connect(function()
+    VKeyFrame.Visible = false
+end)
+
+local vkRows = {
+    { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" },
+    { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "_" },
+    { "A", "S", "D", "F", "G", "H", "J", "K", "L", "DEL" },
+    { "Z", "X", "C", "V", "B", "N", "M", "PASTE", "CLR", "OK" },
+}
+
+local vkShift = true
+for rIdx, rowKeys in ipairs(vkRows) do
+    local yPos = 32 + (rIdx - 1) * 36
+    local count = #rowKeys
+    local gap = 3
+    local totalW = 374
+    local keyW = math.floor((totalW - gap * (count - 1)) / count)
+    for cIdx, kLabel in ipairs(rowKeys) do
+        local xPos = 8 + (cIdx - 1) * (keyW + gap)
+        local kb = new("TextButton", {
+            Size = UDim2.new(0, keyW, 0, 31),
+            Position = UDim2.new(0, xPos, 0, yPos),
+            BackgroundColor3 = (kLabel == "OK" and THEME.ok) or (kLabel == "PASTE" and THEME.accent) or (kLabel == "DEL" and THEME.warn) or (kLabel == "CLR" and THEME.bad) or THEME.card,
+            BorderSizePixel = 0,
+            Font = FONTB,
+            TextSize = 10.5,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            Text = kLabel,
+            ZIndex = 92,
+        }, VKeyFrame)
+        corner(kb, 6)
+        kb.MouseButton1Click:Connect(function()
+            if kLabel == "DEL" then
+                KeyBox.Text = string.sub(KeyBox.Text, 1, math.max(0, #KeyBox.Text - 1))
+            elseif kLabel == "CLR" then
+                KeyBox.Text = ""
+            elseif kLabel == "PASTE" then
+                local clip = readClipboardText()
+                if #clip > 0 then
+                    KeyBox.Text = clip
+                    setStatus("Đã dán key (" .. #clip .. " ký tự)", THEME.ok)
+                else
+                    setStatus("Clipboard trống hoặc không đọc được", THEME.bad)
+                end
+            elseif kLabel == "OK" then
+                VKeyFrame.Visible = false
+                doLogin()
+            else
+                KeyBox.Text = KeyBox.Text .. (vkShift and string.upper(kLabel) or string.lower(kLabel))
+            end
+        end)
+    end
+end
+
+local function openKeyboardHelper()
+    safeCall(function() KeyBox:CaptureFocus() end)
+    VKeyFrame.Visible = true
+end
+
+KeyBox.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        openKeyboardHelper()
+    end
+end)
+
+PasteKeyBtn.MouseButton1Click:Connect(function()
+    local clip = readClipboardText()
+    if #clip > 0 then
+        KeyBox.Text = clip
+        saveKeyToFile(clip)
+        setStatus("Đã dán & lưu tạm key (" .. #clip .. " ký tự)", THEME.ok)
+        notify("Đã dán key từ bộ nhớ tạm!", true)
+    else
+        openKeyboardHelper()
+        setStatus("Không đọc được clipboard — hãy dùng bàn phím bên dưới", THEME.warn)
+        notify("Clipboard trống, đã mở bàn phím nhập tay", false)
+    end
+end)
+
+if #initialSavedKey > 0 then
+    setStatus("Đã tự động tải key đã lưu (" .. #initialSavedKey .. " ký tự)", THEME.ok)
+end
+
+LoginBtn.MouseButton1Click:Connect(function()
+    VKeyFrame.Visible = false
+    doLogin()
+end)
 KeyBox.FocusLost:Connect(function(enter)
-    if enter then doLogin() end
+    if enter then
+        VKeyFrame.Visible = false
+        doLogin()
+    end
 end)
 GetKeyBtn.MouseButton1Click:Connect(function()
     safeCall(function()
@@ -1872,6 +2068,7 @@ local function cleanupAndDestroyHub()
     State.Noclip = false
     State.InfJump = false
     State.AutoBounty = false
+    if fixLagConn then safeCall(function() fixLagConn:Disconnect() end); fixLagConn = nil end
     stopFlightTween()
     stopFly()
     restoreHitbox()
@@ -1887,6 +2084,91 @@ local function applyUiScale(pct)
     if UiScaleObj then
         UiScaleObj.Scale = State.UiScale / 100
     end
+end
+
+local fixLagConn = nil
+local function stripVisualEffect(obj)
+    if not obj or not obj.Parent then return end
+    safeCall(function()
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
+            or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+            obj.Enabled = false
+        elseif obj:IsA("Explosion") then
+            obj.Visible = false
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+            obj.Enabled = false
+        elseif obj:IsA("BasePart") then
+            obj.CastShadow = false
+            if obj.Material == Enum.Material.Neon or obj.Material == Enum.Material.ForceField or obj.Material == Enum.Material.Glass then
+                obj.Material = Enum.Material.SmoothPlastic
+            end
+            obj.Reflectance = 0
+        elseif obj:IsA("MeshPart") then
+            obj.CastShadow = false
+            obj.TextureID = ""
+            obj.Material = Enum.Material.SmoothPlastic
+        elseif obj:IsA("SpecialMesh") then
+            obj.TextureId = ""
+        elseif obj:IsA("PostEffect") or obj:IsA("BloomEffect") or obj:IsA("BlurEffect")
+            or obj:IsA("ColorCorrectionEffect") or obj:IsA("SunRaysEffect") or obj:IsA("DepthOfFieldEffect") then
+            obj.Enabled = false
+        elseif obj:IsA("Atmosphere") or obj:IsA("Clouds") then
+            obj:Destroy()
+        end
+    end)
+end
+
+local function applyFixLag(enable)
+    State.FixLag = enable and true or false
+    if not State.FixLag then
+        if fixLagConn then
+            safeCall(function() fixLagConn:Disconnect() end)
+            fixLagConn = nil
+        end
+        notify("Đã tắt chế độ Fix Lag", false)
+        return
+    end
+
+    safeCall(function()
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+    end)
+    safeCall(function()
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        Lighting.Brightness = 1
+        for _, v in ipairs(Lighting:GetChildren()) do
+            stripVisualEffect(v)
+        end
+    end)
+    safeCall(function()
+        local terrain = Workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 0
+            terrain.Decoration = false
+        end
+    end)
+
+    SPAWN(function()
+        local descendants = Workspace:GetDescendants()
+        for i = 1, #descendants do
+            stripVisualEffect(descendants[i])
+            if i % 350 == 0 then WAIT() end
+        end
+    end)
+
+    if not fixLagConn then
+        fixLagConn = Workspace.DescendantAdded:Connect(function(inst)
+            if State.FixLag then
+                stripVisualEffect(inst)
+            end
+        end)
+    end
+    notify("Fix Lag ON: Đã xoá hiệu ứng màu mè & giảm tải GPU!", true)
 end
 
 -- ============================================================
@@ -2636,6 +2918,15 @@ local function buildHub(info)
     addToggle(uiPage, "Floater Auto Bounty", false, function(on) toggleFloaterVisible("bounty", on) end)
 
     local miscPage = makePage("misc")
+    sectionLabel(miscPage, "Tối ưu & Giảm Lag (Lite Client)")
+    addToggle(miscPage, "Fix Lag Siêu Mượt (Xoá hiệu ứng màu mè)", State.FixLag, function(on)
+        applyFixLag(on)
+    end)
+    addButton(miscPage, "Dọn Rác Bộ Nhớ (Clear Cache)", function()
+        safeCall(function() collectgarbage("collect") end)
+        notify("Đã dọn bộ nhớ RAM!", true)
+    end)
+
     sectionLabel(miscPage, "Hệ thống & Server")
     addToggle(miscPage, "Anti AFK (không bị kick)", State.AntiAfk, function(on) State.AntiAfk = on end)
     addButton(miscPage, "ĐỔI SERVER (HOP)", serverHop)
@@ -2758,12 +3049,20 @@ Players.PlayerRemoving:Connect(function(plr)
     end
 end)
 
+local _frameTick = 0
 RunService.RenderStepped:Connect(function()
-    safeCall(updateFly)
-    safeCall(applyAimbotOnTouch)
-    safeCall(applySilentAimStep)
-    safeCall(updateFovCircle)
-    safeCall(updateEspVisuals)
+    _frameTick = _frameTick + 1
+    if State.Fly then safeCall(updateFly) end
+    if State.AimbotOnTouch and touchActive then safeCall(applyAimbotOnTouch) end
+    if State.SilentAim then safeCall(applySilentAimStep) end
+    if _frameTick % 2 == 0 then
+        if State.ShowFov or State.AimbotOnTouch or State.SilentAim or fovCircle then
+            safeCall(updateFovCircle)
+        end
+        if State.EspLine or State.EspBox or State.EspHealth then
+            safeCall(updateEspVisuals)
+        end
+    end
 end)
 
 RunService.Stepped:Connect(function()
